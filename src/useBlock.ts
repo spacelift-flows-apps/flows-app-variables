@@ -22,6 +22,39 @@ export function createUseBlock(type: ValidType): AppBlock {
         type: "string",
         required: true,
         fixed: true, // Fixed name to ensure it's always provided
+        suggestValues: async ({ searchPhrase }) => {
+          const prefix = `${type}::`;
+          const names: string[] = [];
+          let startingKey: string | undefined;
+
+          do {
+            const result = await kv.app.list({
+              keyPrefix: prefix,
+              startingKey,
+            });
+
+            for (const pair of result.pairs) {
+              if (pair.value != null) {
+                names.push(pair.key.slice(prefix.length));
+              }
+            }
+
+            startingKey = result.nextStartingKey;
+          } while (startingKey);
+
+          const needle = searchPhrase?.toLowerCase();
+
+          const filtered = needle
+            ? names.filter((name) => name.toLowerCase().includes(needle))
+            : names;
+
+          return {
+            suggestedValues: filtered.map((name) => ({
+              label: name,
+              value: name,
+            })),
+          };
+        },
       },
     },
 
